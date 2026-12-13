@@ -4,9 +4,11 @@
 //! Bentrix - `Bench::open(&client, None, false)?.buy(0.1, ())?`.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
+use crate::records::*;
 use crate::{Client, Error};
 
 /// **What a [`Bench`] reaches its workbench through**: a tool by its name and its arguments, answered. The connection
@@ -18,6 +20,31 @@ pub trait Door {
 impl Door for Client {
     fn call(&self, name: &str, args: Value) -> Result<Value, Error> {
         Client::call(self, name, args)
+    }
+}
+
+/// **What a [`Bench`] owns of its door**: a workbench object holds a clone of its connection (or of the engine's door), so it has no lifetime and can be returned from a function,
+/// kept in a struct and cloned into a thread's own. A [`Client`] is cheap to clone; [`IntoDoor`] is implemented for it (and for a reference to it, which clones), for a door
+/// already shared (`Rc<dyn Door>`), and by `bentrix_sdk::EngineDoor`.
+pub trait IntoDoor {
+    fn into_door(self) -> Rc<dyn Door>;
+}
+
+impl IntoDoor for Client {
+    fn into_door(self) -> Rc<dyn Door> {
+        Rc::new(self)
+    }
+}
+
+impl IntoDoor for &Client {
+    fn into_door(self) -> Rc<dyn Door> {
+        Rc::new(self.clone())
+    }
+}
+
+impl IntoDoor for Rc<dyn Door> {
+    fn into_door(self) -> Rc<dyn Door> {
+        self
     }
 }
 
@@ -84,6 +111,18 @@ impl From<Value> for Ticket {
     }
 }
 
+impl From<&Position> for Ticket {
+    fn from(p: &Position) -> Self {
+        Ticket(Value::from(p.ticket))
+    }
+}
+
+impl From<&Order> for Ticket {
+    fn from(o: &Order) -> Self {
+        Ticket(Value::from(o.ticket))
+    }
+}
+
 fn literal(text: &str) -> Value {
     serde_json::from_str(text).unwrap_or(Value::Null)
 }
@@ -117,7 +156,7 @@ fn escape(s: &str) -> String {
 /// `buy`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct BuyOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl BuyOptions {
@@ -151,16 +190,10 @@ impl BuyOptions {
     }
 }
 
-impl From<()> for BuyOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `sell`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct SellOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl SellOptions {
@@ -194,16 +227,10 @@ impl SellOptions {
     }
 }
 
-impl From<()> for SellOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `pending`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct PendingOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl PendingOptions {
@@ -247,16 +274,10 @@ impl PendingOptions {
     }
 }
 
-impl From<()> for PendingOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `modify`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct ModifyOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl ModifyOptions {
@@ -280,16 +301,10 @@ impl ModifyOptions {
     }
 }
 
-impl From<()> for ModifyOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `close`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct CloseOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl CloseOptions {
@@ -303,16 +318,10 @@ impl CloseOptions {
     }
 }
 
-impl From<()> for CloseOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `close_all`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct CloseAllOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl CloseAllOptions {
@@ -331,16 +340,10 @@ impl CloseAllOptions {
     }
 }
 
-impl From<()> for CloseAllOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `preview`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct PreviewOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl PreviewOptions {
@@ -354,16 +357,10 @@ impl PreviewOptions {
     }
 }
 
-impl From<()> for PreviewOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `bars`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct BarsOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl BarsOptions {
@@ -387,16 +384,10 @@ impl BarsOptions {
     }
 }
 
-impl From<()> for BarsOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `quote`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct QuoteOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl QuoteOptions {
@@ -410,16 +401,10 @@ impl QuoteOptions {
     }
 }
 
-impl From<()> for QuoteOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `spec`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct SpecOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl SpecOptions {
@@ -433,16 +418,10 @@ impl SpecOptions {
     }
 }
 
-impl From<()> for SpecOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `window`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct WindowOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl WindowOptions {
@@ -461,16 +440,10 @@ impl WindowOptions {
     }
 }
 
-impl From<()> for WindowOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `step`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct StepOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl StepOptions {
@@ -489,16 +462,10 @@ impl StepOptions {
     }
 }
 
-impl From<()> for StepOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `rewind`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct RewindOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl RewindOptions {
@@ -512,16 +479,10 @@ impl RewindOptions {
     }
 }
 
-impl From<()> for RewindOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// `clone`'s optional arguments: a builder; one not set is absent.
 #[derive(Debug, Clone, Default)]
 pub struct CloneOptions {
-    values: Map<String, Value>,
+    pub(crate) values: Map<String, Value>,
 }
 
 impl CloneOptions {
@@ -540,15 +501,9 @@ impl CloneOptions {
     }
 }
 
-impl From<()> for CloneOptions {
-    fn from(_: ()) -> Self {
-        Self::default()
-    }
-}
-
 /// **A workbench**: its orders, its book, its clock and its state, through either door.
-pub struct Bench<'a> {
-    c: &'a dyn Door,
+pub struct Bench {
+    c: Rc<dyn Door>,
     pub uri: String,
     pub name: Option<String>,
     raise: bool,
@@ -556,17 +511,18 @@ pub struct Bench<'a> {
     mounted: std::cell::Cell<bool>,
 }
 
-impl<'a> Bench<'a> {
-    pub fn new(client: &'a dyn Door, uri: &str, name: Option<String>, raise_refusals: bool) -> Self {
-        Bench { c: client, uri: uri.to_owned(), name, raise: raise_refusals, markets: RefCell::new(None), mounted: std::cell::Cell::new(false) }
+impl Bench {
+    pub fn new(door: impl IntoDoor, uri: &str, name: Option<String>, raise_refusals: bool) -> Self {
+        Bench { c: door.into_door(), uri: uri.to_owned(), name, raise: raise_refusals, markets: RefCell::new(None), mounted: std::cell::Cell::new(false) }
     }
 
     /// A workbench: the one named (its name or its address), else the selected one, else the first.
-    pub fn open(client: &'a dyn Door, name: Option<&str>, raise_refusals: bool) -> Result<Self, Error> {
-        let state = client.call("get_state", Value::Null)?;
+    pub fn open(door: impl IntoDoor, name: Option<&str>, raise_refusals: bool) -> Result<Self, Error> {
+        let door = door.into_door();
+        let state = door.call("get_state", Value::Null)?;
         // A laboratory's workbenches, then a REAL account's (paper among them).
         let every: Vec<Value> = ["laboratories", "accounts"].iter().flat_map(|area| list(&state[*area])).flat_map(|home| list(&home["benches"])).collect();
-        let pick = |b: &Value| Bench::new(client, b["uri"].as_str().unwrap_or_default(), b["name"].as_str().map(str::to_owned), raise_refusals);
+        let pick = |b: &Value| Bench::new(Rc::clone(&door), b["uri"].as_str().unwrap_or_default(), b["name"].as_str().map(str::to_owned), raise_refusals);
         if let Some(name) = name {
             if let Some(b) = every.iter().find(|b| b["uri"] == name || b["name"] == name) {
                 return Ok(pick(b));
@@ -675,9 +631,13 @@ impl<'a> Bench<'a> {
     }
 
     /// A market buy of lots; sl and tp as prices.
-    pub fn buy(&self, lots: f64, opts: impl Into<BuyOptions>) -> Result<Answer, Error> {
+    pub fn buy(&self, lots: f64) -> Result<Answer, Error> {
+        self.buy_with(lots, BuyOptions::new())
+    }
+
+    /// A market buy of lots; sl and tp as prices. Takes the optional arguments: [`BuyOptions`].
+    pub fn buy_with(&self, lots: f64, opts: BuyOptions) -> Result<Answer, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         a.insert("side".into(), literal("\"buy\""));
@@ -691,9 +651,13 @@ impl<'a> Bench<'a> {
     }
 
     /// A market sell of lots; sl and tp as prices.
-    pub fn sell(&self, lots: f64, opts: impl Into<SellOptions>) -> Result<Answer, Error> {
+    pub fn sell(&self, lots: f64) -> Result<Answer, Error> {
+        self.sell_with(lots, SellOptions::new())
+    }
+
+    /// A market sell of lots; sl and tp as prices. Takes the optional arguments: [`SellOptions`].
+    pub fn sell_with(&self, lots: f64, opts: SellOptions) -> Result<Answer, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         a.insert("side".into(), literal("\"sell\""));
@@ -707,12 +671,16 @@ impl<'a> Bench<'a> {
     }
 
     /// A pending order: kind buy_limit, sell_limit, buy_stop, sell_stop, buy_stop_limit or sell_stop_limit.
-    pub fn pending(&self, kind: impl Into<String>, price: f64, lots: f64, opts: impl Into<PendingOptions>) -> Result<Answer, Error> {
+    pub fn pending(&self, kind: OrderKind, price: f64, lots: f64) -> Result<Answer, Error> {
+        self.pending_with(kind, price, lots, PendingOptions::new())
+    }
+
+    /// A pending order: kind buy_limit, sell_limit, buy_stop, sell_stop, buy_stop_limit or sell_stop_limit. Takes the optional arguments: [`PendingOptions`].
+    pub fn pending_with(&self, kind: OrderKind, price: f64, lots: f64, opts: PendingOptions) -> Result<Answer, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
-        put(&mut a, "kind", Value::from(Into::<String>::into(kind)));
+        put(&mut a, "kind", Value::from(kind.wire()));
         put(&mut a, "price", Value::from(price));
         put(&mut a, "volume", Value::from(lots));
         put(&mut a, "symbol", Value::from(self.symbol(opt(&opts.values, "symbol"))?));
@@ -726,9 +694,13 @@ impl<'a> Bench<'a> {
     }
 
     /// Only what is named changes: a position's or an order's stop, target, or a pending order's price; 0 removes a level.
-    pub fn modify(&self, ticket: impl Into<Ticket>, opts: impl Into<ModifyOptions>) -> Result<Answer, Error> {
+    pub fn modify(&self, ticket: impl Into<Ticket>) -> Result<Answer, Error> {
+        self.modify_with(ticket, ModifyOptions::new())
+    }
+
+    /// Only what is named changes: a position's or an order's stop, target, or a pending order's price; 0 removes a level. Takes the optional arguments: [`ModifyOptions`].
+    pub fn modify_with(&self, ticket: impl Into<Ticket>, opts: ModifyOptions) -> Result<Answer, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "ticket", Into::<Ticket>::into(ticket).0);
@@ -739,9 +711,13 @@ impl<'a> Bench<'a> {
     }
 
     /// Close a position, all of it or lots of it, or cancel a pending order.
-    pub fn close(&self, ticket: impl Into<Ticket>, opts: impl Into<CloseOptions>) -> Result<Answer, Error> {
+    pub fn close(&self, ticket: impl Into<Ticket>) -> Result<Answer, Error> {
+        self.close_with(ticket, CloseOptions::new())
+    }
+
+    /// Close a position, all of it or lots of it, or cancel a pending order. Takes the optional arguments: [`CloseOptions`].
+    pub fn close_with(&self, ticket: impl Into<Ticket>, opts: CloseOptions) -> Result<Answer, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "ticket", Into::<Ticket>::into(ticket).0);
@@ -750,9 +726,13 @@ impl<'a> Bench<'a> {
     }
 
     /// Close every position, or one market's, or one group's; nothing open is an answer, not a refusal.
-    pub fn close_all(&self, opts: impl Into<CloseAllOptions>) -> Result<Answer, Error> {
+    pub fn close_all(&self) -> Result<Answer, Error> {
+        self.close_all_with(CloseAllOptions::new())
+    }
+
+    /// Close every position, or one market's, or one group's; nothing open is an answer, not a refusal. Takes the optional arguments: [`CloseAllOptions`].
+    pub fn close_all_with(&self, opts: CloseAllOptions) -> Result<Answer, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "symbol", opt(&opts.values, "symbol"));
@@ -807,12 +787,16 @@ impl<'a> Bench<'a> {
     }
 
     /// What an order would cost and hold - its margin, its money a point, its price - sending nothing.
-    pub fn preview(&self, side: impl Into<String>, lots: f64, opts: impl Into<PreviewOptions>) -> Result<Value, Error> {
+    pub fn preview(&self, side: Side, lots: f64) -> Result<Value, Error> {
+        self.preview_with(side, lots, PreviewOptions::new())
+    }
+
+    /// What an order would cost and hold - its margin, its money a point, its price - sending nothing. Takes the optional arguments: [`PreviewOptions`].
+    pub fn preview_with(&self, side: Side, lots: f64, opts: PreviewOptions) -> Result<Value, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
-        put(&mut a, "side", Value::from(Into::<String>::into(side)));
+        put(&mut a, "side", Value::from(side.wire()));
         put(&mut a, "volume", Value::from(lots));
         put(&mut a, "symbol", Value::from(self.symbol(opt(&opts.values, "symbol"))?));
         Ok(self.c.call("order_preview", Value::Object(a))?)
@@ -825,9 +809,13 @@ impl<'a> Bench<'a> {
     }
 
     /// The last closed candles of interval, oldest first.
-    pub fn bars(&self, opts: impl Into<BarsOptions>) -> Result<Vec<Value>, Error> {
+    pub fn bars(&self) -> Result<Vec<Candle>, Error> {
+        self.bars_with(BarsOptions::new())
+    }
+
+    /// The last closed candles of interval, oldest first. Takes the optional arguments: [`BarsOptions`].
+    pub fn bars_with(&self, opts: BarsOptions) -> Result<Vec<Candle>, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "timeframe", or_default(opt(&opts.values, "interval"), "\"M1\""));
@@ -838,7 +826,7 @@ impl<'a> Bench<'a> {
         if page["last_forming"] == true {
             rows.pop();
         }
-        Ok(rows)
+        Ok(rows.iter().map(Candle::from_row).collect())
     }
 
     /// The book: positions, orders and the account.
@@ -848,33 +836,33 @@ impl<'a> Bench<'a> {
     }
 
     /// The open positions.
-    pub fn positions(&self) -> Result<Vec<Value>, Error> {
+    pub fn positions(&self) -> Result<Vec<Position>, Error> {
         self.mount()?;
-        Ok(list(&self.read("book", None)?["positions"]))
+        Ok(list(&self.read("book", None)?["positions"]).iter().map(Position::from_value).collect())
     }
 
     /// The resting orders.
-    pub fn orders(&self) -> Result<Vec<Value>, Error> {
+    pub fn orders(&self) -> Result<Vec<Order>, Error> {
         self.mount()?;
-        Ok(list(&self.read("book", None)?["orders"]))
+        Ok(list(&self.read("book", None)?["orders"]).iter().map(Order::from_value).collect())
     }
 
     /// The account: balance, equity, margin, free margin, currency.
-    pub fn account(&self) -> Result<Value, Error> {
+    pub fn account(&self) -> Result<Account, Error> {
         self.mount()?;
-        self.read("account", None)
+        Ok(Account::from_value(&self.read("account", None)?))
     }
 
     /// Every deal, oldest first.
-    pub fn deals(&self) -> Result<Vec<Value>, Error> {
+    pub fn deals(&self) -> Result<Vec<Deal>, Error> {
         self.mount()?;
-        self.stream("deals")
+        Ok(self.stream("deals")?.iter().map(Deal::from_value).collect())
     }
 
     /// The venue's event log, oldest first.
-    pub fn events(&self) -> Result<Vec<Value>, Error> {
+    pub fn events(&self) -> Result<Vec<Event>, Error> {
         self.mount()?;
-        self.stream("events")
+        Ok(self.stream("events")?.iter().map(Event::from_value).collect())
     }
 
     /// Every order the workbench was sent, oldest first: what it became and when.
@@ -884,17 +872,25 @@ impl<'a> Bench<'a> {
     }
 
     /// The market's bid and ask at the clock, or none.
-    pub fn quote(&self, opts: impl Into<QuoteOptions>) -> Result<Option<Value>, Error> {
+    pub fn quote(&self) -> Result<Option<Quote>, Error> {
+        self.quote_with(QuoteOptions::new())
+    }
+
+    /// The market's bid and ask at the clock, or none. Takes the optional arguments: [`QuoteOptions`].
+    pub fn quote_with(&self, opts: QuoteOptions) -> Result<Option<Quote>, Error> {
         self.mount()?;
-        let opts = opts.into();
         let sym = Value::from(self.symbol(opt(&opts.values, "symbol"))?);
-        Ok(quote_of(&self.read("quotes", None)?, sym.as_str().unwrap_or_default()))
+        Ok(quote_of(&self.read("quotes", None)?, sym.as_str().unwrap_or_default()).map(|v| Quote::from_value(&v)))
     }
 
     /// A market's facts as numbers: digits, point, contract, volumes, stops level, swaps, sessions.
-    pub fn spec(&self, opts: impl Into<SpecOptions>) -> Result<Value, Error> {
+    pub fn spec(&self) -> Result<Value, Error> {
+        self.spec_with(SpecOptions::new())
+    }
+
+    /// A market's facts as numbers: digits, point, contract, volumes, stops level, swaps, sessions. Takes the optional arguments: [`SpecOptions`].
+    pub fn spec_with(&self, opts: SpecOptions) -> Result<Value, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "symbol", Value::from(self.symbol(opt(&opts.values, "symbol"))?));
@@ -902,9 +898,13 @@ impl<'a> Bench<'a> {
     }
 
     /// Several timeframes at once, closed candles only, each with its forming candle.
-    pub fn window(&self, frames: &[&str], opts: impl Into<WindowOptions>) -> Result<Value, Error> {
+    pub fn window(&self, frames: &[&str]) -> Result<Value, Error> {
+        self.window_with(frames, WindowOptions::new())
+    }
+
+    /// Several timeframes at once, closed candles only, each with its forming candle. Takes the optional arguments: [`WindowOptions`].
+    pub fn window_with(&self, frames: &[&str], opts: WindowOptions) -> Result<Value, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         a.insert("include_forming".into(), literal("true"));
@@ -923,10 +923,14 @@ impl<'a> Bench<'a> {
     }
 
     /// To the next close of interval: the closed candle and where the clock stands, or none where it moves no further.
-    pub fn step(&self, opts: impl Into<StepOptions>) -> Result<Option<Value>, Error> {
+    pub fn step(&self) -> Result<Option<Candle>, Error> {
+        self.step_with(StepOptions::new())
+    }
+
+    /// To the next close of interval: the closed candle and where the clock stands, or none where it moves no further. Takes the optional arguments: [`StepOptions`].
+    pub fn step_with(&self, opts: StepOptions) -> Result<Option<Candle>, Error> {
         self.mount()?;
-        let opts = opts.into();
-        self.step_(or_default(opt(&opts.values, "interval"), "\"M1\""), Value::from(self.symbol(opt(&opts.values, "symbol"))?))
+        Ok(self.step_(or_default(opt(&opts.values, "interval"), "\"M1\""), Value::from(self.symbol(opt(&opts.values, "symbol"))?))?.map(|v| Candle::from_value(&v)))
     }
 
     /// Forward to a moment, at most the days' last; where the clock stands.
@@ -940,9 +944,13 @@ impl<'a> Bench<'a> {
     }
 
     /// Back to a moment; refused with its door when that would undo a deal, unless undo_deals.
-    pub fn rewind(&self, to: i64, opts: impl Into<RewindOptions>) -> Result<Value, Error> {
+    pub fn rewind(&self, to: i64) -> Result<Value, Error> {
+        self.rewind_with(to, RewindOptions::new())
+    }
+
+    /// Back to a moment; refused with its door when that would undo a deal, unless undo_deals. Takes the optional arguments: [`RewindOptions`].
+    pub fn rewind_with(&self, to: i64, opts: RewindOptions) -> Result<Value, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "to_ms", Value::from(to));
@@ -969,26 +977,30 @@ impl<'a> Bench<'a> {
     }
 
     /// A workbench alike, in this one's state by default.
-    pub fn clone(&self, opts: impl Into<CloneOptions>) -> Result<Bench<'a>, Error> {
+    pub fn clone(&self) -> Result<Bench, Error> {
+        self.clone_with(CloneOptions::new())
+    }
+
+    /// A workbench alike, in this one's state by default. Takes the optional arguments: [`CloneOptions`].
+    pub fn clone_with(&self, opts: CloneOptions) -> Result<Bench, Error> {
         self.mount()?;
-        let opts = opts.into();
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         put(&mut a, "state", or_default(opt(&opts.values, "state"), "true"));
         put(&mut a, "name", opt(&opts.values, "name"));
         let made = self.c.call("bench_clone", Value::Object(a))?;
-        Ok(Bench::new(self.c, made["uri"].as_str().unwrap_or_default(), made["name"].as_str().map(str::to_owned), self.raise))
+        Ok(Bench::new(Rc::clone(&self.c), made["uri"].as_str().unwrap_or_default(), made["name"].as_str().map(str::to_owned), self.raise))
     }
 
     /// Keep where it stands, to watch on the chart: a clone in its state, under a name.
-    pub fn keep(&self, name: impl Into<String>) -> Result<Bench<'a>, Error> {
+    pub fn keep(&self, name: impl Into<String>) -> Result<Bench, Error> {
         self.mount()?;
         let mut a = Map::new();
         a.insert("bench".into(), Value::from(self.uri.as_str()));
         a.insert("state".into(), literal("true"));
         put(&mut a, "name", Value::from(Into::<String>::into(name)));
         let made = self.c.call("bench_clone", Value::Object(a))?;
-        Ok(Bench::new(self.c, made["uri"].as_str().unwrap_or_default(), made["name"].as_str().map(str::to_owned), self.raise))
+        Ok(Bench::new(Rc::clone(&self.c), made["uri"].as_str().unwrap_or_default(), made["name"].as_str().map(str::to_owned), self.raise))
     }
 
 }

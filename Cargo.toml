@@ -1,6 +1,6 @@
 [package]
 name = "bentrix"
-version = "0.2.383"
+version = "0.3.906"
 edition = "2021"
 license = "MIT"
 description = "The Rust client of Bentrix: every capability of a running Bentrix over its MCP endpoint, over loopback HTTP on std::net, serde_json its one dependency."
@@ -8,5 +8,21 @@ homepage = "https://bentrix.net"
 repository = "https://github.com/bentrixhq/bentrix-rust"
 readme = "README.md"
 
+[features]
+async = ["dep:tokio", "dep:futures-core"]
+
 [dependencies]
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tokio = { version = "1", default-features = false, features = ["net", "time", "io-util", "sync"], optional = true }
+futures-core = { version = "0.3", default-features = false, optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "macros", "time", "net", "io-util", "sync"] }
+
+[[example]]
+name = "benchwalk_async"
+required-features = ["async"]
+
+[[example]]
+name = "mcpwalk_async"
+required-features = ["async"]

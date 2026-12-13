@@ -17,7 +17,7 @@ fn check(held: bool, what: &str) -> Result<(), mcp::Error> {
 }
 
 fn main() -> Result<(), mcp::Error> {
-    let b = mcp::connect(Some("rust-walk"))?;
+    let b = mcp::connect_as("rust-walk")?;
     let state = b.workspace().get_state(mcp::WorkspaceGetStateArgs::new())?;
     let bench = state["laboratories"][0]["benches"][0]["uri"].as_str().unwrap_or_default().to_string();
     let p: Vec<&str> = bench.trim_start_matches("bentrix://").split('/').collect();
