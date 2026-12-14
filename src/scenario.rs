@@ -4680,13 +4680,13 @@ pub struct Range {
     pub yield_: Option<String>,
     /// hold: probabilistic: the chance a test holds. 0 to 1; 0.9 when absent. Named stops: weak 0.5, firm 0.9, unbroken 1.
     pub hold: Option<f64>,
-    /// asymmetry: above 0 the ceiling holds less and the floor more (by that share of what is left), below 0 the other way. -1 to 1; 0 when absent.
+    /// asymmetry: probabilistic: above 0 the ceiling holds less and the floor more (by that share of what is left), below 0 the other way. -1 to 1; 0 when absent.
     pub asymmetry: Option<f64>,
-    /// tests: exhaustion: a boundary breaks at this test at the latest, its hold falling to it; 0 never wears. 0 to 100; 0 when absent.
+    /// tests: probabilistic: exhaustion, a boundary breaks at this test at the latest, its hold falling to it; 0 never wears. 0 to 100; 0 when absent.
     pub tests: Option<f64>,
-    /// false_break: the chance a test that holds first goes beyond — a false break. 0 to 1; 0.3 when absent.
+    /// false_break: probabilistic: the chance a test that holds first goes beyond — a false break. 0 to 1; 0.3 when absent.
     pub false_break: Option<f64>,
-    /// penetration: a false break's mean depth beyond the boundary, a share of the height (of the height). 0 to 2; 0.2 when absent.
+    /// penetration: probabilistic: a false break's mean depth beyond the boundary, a share of the height (of the height). 0 to 2; 0.2 when absent.
     pub penetration: Option<f64>,
     /// end: which side may break: either, the ceiling only (breakout), the floor only (breakdown). One of either, breakout, breakdown; either when absent.
     pub end: Option<String>,
@@ -4787,25 +4787,25 @@ impl Range {
         self
     }
 
-    /// asymmetry: above 0 the ceiling holds less and the floor more (by that share of what is left), below 0 the other way. -1 to 1; 0 when absent.
+    /// asymmetry: probabilistic: above 0 the ceiling holds less and the floor more (by that share of what is left), below 0 the other way. -1 to 1; 0 when absent.
     pub fn asymmetry(mut self, v: f64) -> Self {
         self.asymmetry = Some(v);
         self
     }
 
-    /// tests: exhaustion: a boundary breaks at this test at the latest, its hold falling to it; 0 never wears. 0 to 100; 0 when absent.
+    /// tests: probabilistic: exhaustion, a boundary breaks at this test at the latest, its hold falling to it; 0 never wears. 0 to 100; 0 when absent.
     pub fn tests(mut self, v: f64) -> Self {
         self.tests = Some(v);
         self
     }
 
-    /// false_break: the chance a test that holds first goes beyond — a false break. 0 to 1; 0.3 when absent.
+    /// false_break: probabilistic: the chance a test that holds first goes beyond — a false break. 0 to 1; 0.3 when absent.
     pub fn false_break(mut self, v: f64) -> Self {
         self.false_break = Some(v);
         self
     }
 
-    /// penetration: a false break's mean depth beyond the boundary, a share of the height (of the height). 0 to 2; 0.2 when absent.
+    /// penetration: probabilistic: a false break's mean depth beyond the boundary, a share of the height (of the height). 0 to 2; 0.2 when absent.
     pub fn penetration(mut self, v: f64) -> Self {
         self.penetration = Some(v);
         self
